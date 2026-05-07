@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>My Orders</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background: #0d0d0f;
+    color: #e4e4e7;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.5;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 5%;
+    margin: 0 2%;
+    border-bottom: 1px solid #2a2a30;
+    flex-wrap: wrap;
+}
+
+.logo {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+.nav-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+nav {
+    display: flex;
+    gap: 2rem;
+}
+
+nav a {
+    color: #a1a1aa;
+    text-decoration: none;
+}
+
+nav a:hover {
+    color: #c4b5fd;
+}
+
+.user-greeting {
+    color: #c4b5fd;
+    padding: 0.4rem 0.7rem;
+    background: rgba(139, 92, 246, 0.15);
+    border-radius: 8px;
+}
+
+.logout-btn {
+    color: #ef4444 !important;
+}
+
+.container {
+    padding: 3rem 5%;
+    margin: 0 2%;
+}
+
+.page-title {
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+}
+
+.orders-grid {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.order-card {
+    background: #18181b;
+    border: 1px solid #2e2e36;
+    border-radius: 14px;
+    padding: 1.5rem;
+}
+
+.order-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.status {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+}
+
+.status.pending { background: rgba(251,191,36,0.15); color: #facc15; }
+.status.completed { background: rgba(34,197,94,0.15); color: #4ade80; }
+.status.cancelled { background: rgba(239,68,68,0.15); color: #f87171; }
+
+.order-items {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #111114;
+    border-radius: 10px;
+}
+
+.order-items ul {
+    margin-top: 0.5rem;
+    padding-left: 1.2rem;
+    color: #d4d4d8;
+}
+
+.order-info {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 1rem;
+    color: #a1a1aa;
+}
+
+footer {
+    margin-top: auto;
+    padding: 2rem 5%;
+    border-top: 1px solid #27272c;
+    color: #a1a1aa;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">MarketPlace</div>
+
+    <div class="nav-wrapper">
+        <nav>
+            <a href="/">Home</a>
+            <a href="/products">Products</a>
+            <a href="/dashboard">My Account</a>
+            <a href="/cart">Cart</a>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </nav>
+
+        <div class="user-greeting">
+            {{ session.get('username', '') }}
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <h1 class="page-title">My Orders</h1>
+
+    {% if orders %}
+        <div class="orders-grid">
+
+            {% for order in orders %}
+            <div class="order-card">
+
+                <div class="order-top">
+                    <div>
+                        <strong>Order #{{ order.order_id }}</strong><br>
+                        <small>
+                            {{ order.order_date if order.order_date else 'N/A' }}
+                        </small>
+                    </div>
+
+                    <div class="status {{ order.status or 'pending' }}">
+                        {{ order.status or 'pending' }}
+                    </div>
+                </div>
+
+                <div class="order-items">
+                    <strong>Items:</strong>
+                    <ul>
+                        {% for item in order.order_items %}
+                            <li>
+                                {{ item.product_name }} × {{ item.quantity }}
+                                — ${{ "%.2f"|format(item.price) }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="order-info">
+                    <div>Total Items: {{ order.item_count }}</div>
+                    <div>Total: ${{ "%.2f"|format(order.total_price) }}</div>
+                </div>
+
+            </div>
+            {% endfor %}
+
+        </div>
+    {% else %}
+        <p>No orders yet.</p>
+    {% endif %}
+</div>
+
+<footer>
+    <div>&copy; 2026 MarketPlace</div>
+</footer>
+
+</body>
+</html>

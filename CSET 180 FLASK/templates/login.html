@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login · Marketplace</title>
+    <link rel="stylesheet" href="/static/login.css">
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <a href="/">MarketPlace</a>
+    </div>
+
+    <div class="nav-wrapper">
+        {% if session.username %}
+            <div class="user-greeting">Sup, {{ session.username }}.</div>
+        {% endif %}
+        
+        <nav>
+            <a href="/">Home</a>
+            <a href="/products">Products</a>
+            
+            {% if session.username %}
+                {% if session.role == 'vendor' %}
+                    <a href="/vendor/dashboard">Dashboard</a>
+                    <a href="/add_product">Add Product</a>
+                    <a href="/received-orders">Orders</a>
+                {% elif session.role == 'admin' %}
+                    <a href="/admin/dashboard">Admin Panel</a>
+                {% else %}
+                    <a href="/dashboard">My Account</a>
+                {% endif %}
+                <a href="/cart">Cart</a>
+                <a href="/logout" class="logout-btn">Logout</a>
+            {% else %}
+                <a href="/signup">Register</a>
+                <a href="/login" class="active">Login</a>
+                <a href="/cart">Cart</a>
+                <a href="/dashboard">My Account</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<main>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <h1>Welcome Back</h1>
+            <p class="auth-subtitle">Login to your account</p>
+
+            {% if request.args.get('error') %}
+                <div class="error-message">
+                    {{ request.args.get('error') }}
+                </div>
+            {% endif %}
+
+            <form action="/user_login" method="POST">
+                <div class="input-group">
+                    <label for="email_or_username">Email or Username</label>
+                    <input type="text" id="email_or_username" name="email_or_username" placeholder="your@email.com or username" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="••••••••••••••••" required>
+                </div>
+                
+                <button type="submit" class="btn-primary">Login</button>
+            </form>
+
+            <div class="auth-footer">
+                <p>Don't have an account? <a href="/signup">Sign up</a></p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer>
+    <div class="footer-content">
+        <p>MarketPlace</p>
+        <div class="footer-links">
+            <a href="/">Home</a>
+            <a href="/products">Products</a>
+            <a href="/login">Login</a>
+            <a href="/signup">Register</a>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

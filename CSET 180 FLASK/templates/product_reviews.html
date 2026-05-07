@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Product Reviews</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0d0d0f;
+            color: #e4e4e7;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 1.5rem;
+            color: #a78bfa;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover {
+            color: #c4b5fd;
+        }
+
+        .product-box {
+            background: #18181b;
+            border: 1px solid #2e2e36;
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .product-box h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: #ffffff;
+        }
+
+        .product-box p {
+            color: #a1a1aa;
+            margin-bottom: 0.5rem;
+        }
+
+        .reviews-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .reviews-header h3 {
+            font-size: 1.3rem;
+            color: #ffffff;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-select {
+            background: #27272a;
+            border: 1px solid #3f3f46;
+            color: #e4e4e7;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .filter-select:hover {
+            border-color: #8b5cf6;
+        }
+
+        .rating-filter {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .rating-btn {
+            background: #27272a;
+            border: 1px solid #3f3f46;
+            color: #a1a1aa;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+        }
+
+        .rating-btn:hover {
+            border-color: #8b5cf6;
+            color: #c4b5fd;
+        }
+
+        .rating-btn.active {
+            background: #8b5cf6;
+            border-color: #8b5cf6;
+            color: #ffffff;
+        }
+
+        .review-card {
+            background: #18181b;
+            border: 1px solid #2e2e36;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .review-card:hover {
+            border-color: #3f3f48;
+            transform: translateX(4px);
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .reviewer-name {
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .review-date {
+            font-size: 0.75rem;
+            color: #71717a;
+        }
+
+        .stars {
+            color: #fbbf24;
+            margin-bottom: 0.75rem;
+            font-size: 1rem;
+        }
+
+        .review-description {
+            color: #a1a1aa;
+            line-height: 1.5;
+        }
+
+        .no-reviews {
+            text-align: center;
+            padding: 3rem;
+            background: #18181b;
+            border: 1px solid #2e2e36;
+            border-radius: 16px;
+            color: #a1a1aa;
+        }
+
+        .review-count {
+            font-size: 0.85rem;
+            color: #71717a;
+            margin-left: 0.5rem;
+        }
+
+        hr {
+            border-color: #2e2e36;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <a href="/products" class="back-link">← Back to Products</a>
+
+    <div class="product-box">
+        <h2>{{ product.title }}</h2>
+        <p>{{ product.description }}</p>
+        <p><strong>Vendor:</strong> {{ product.vendor_name }}</p>
+    </div>
+
+    <div class="reviews-header">
+        <div>
+            <h3>Reviews <span class="review-count" id="reviewCount">{{ reviews|length }} reviews</span></h3>
+        </div>
+        
+        <div class="filter-section">
+            <div class="rating-filter" id="ratingFilter">
+                <button class="rating-btn active" data-rating="all">All</button>
+                <button class="rating-btn" data-rating="5">★★★★★ (5)</button>
+                <button class="rating-btn" data-rating="4">★★★★☆ (4+)</button>
+                <button class="rating-btn" data-rating="3">★★★☆☆ (3+)</button>
+                <button class="rating-btn" data-rating="2">★★☆☆☆ (2+)</button>
+                <button class="rating-btn" data-rating="1">★☆☆☆☆ (1+)</button>
+            </div>
+            
+            <select class="filter-select" id="sortSelect">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="rating_high">Highest Rating</option>
+                <option value="rating_low">Lowest Rating</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="reviewsContainer">
+        {% if reviews %}
+            {% for r in reviews %}
+            <div class="review-card" data-rating="{{ r.rating }}" data-date="{{ r.created_at }}">
+                <div class="review-header">
+                    <span class="reviewer-name">{{ r.reviewer_name }}</span>
+                    <span class="review-date">{{ r.created_at.strftime('%B %d, %Y') if r.created_at else '' }}</span>
+                </div>
+                <div class="stars">
+                    {% for i in range(r.rating|int) %}★{% endfor %}
+                    {% for i in range(5 - r.rating|int) %}☆{% endfor %}
+                </div>
+                <div class="review-description">{{ r.description }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-reviews">No reviews yet for this product. Be the first to review!</div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    let currentRatingFilter = 'all';
+    let currentSort = 'newest';
+    let allReviews = [];
+
+    {% if reviews %}
+    allReviews = [
+        {% for r in reviews %}
+        {
+            rating: {{ r.rating }},
+            date: '{{ r.created_at.isoformat() if r.created_at else "" }}',
+            reviewer_name: '{{ r.reviewer_name }}',
+            description: '{{ r.description|replace("'", "\\'")|replace("\n", "\\n") }}',
+            created_at: '{{ r.created_at }}'
+        },
+        {% endfor %}
+    ];
+    {% endif %}
+
+    function filterAndSortReviews() {
+        let filtered = [...allReviews];
+        
+        if (currentRatingFilter !== 'all') {
+            const minRating = parseInt(currentRatingFilter);
+            filtered = filtered.filter(review => review.rating >= minRating);
+        }
+        
+        if (currentSort === 'newest') {
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+        } else if (currentSort === 'oldest') {
+            filtered.sort((a, b) => new Date(a.date) - new Date(b.date));
+        } else if (currentSort === 'rating_high') {
+            filtered.sort((a, b) => b.rating - a.rating);
+        } else if (currentSort === 'rating_low') {
+            filtered.sort((a, b) => a.rating - b.rating);
+        }
+        
+        renderReviews(filtered);
+        document.getElementById('reviewCount').innerText = filtered.length + ' review' + (filtered.length !== 1 ? 's' : '');
+    }
+    
+    function renderReviews(reviews) {
+        const container = document.getElementById('reviewsContainer');
+        
+        if (reviews.length === 0) {
+            container.innerHTML = '<div class="no-reviews">No reviews match your filters.</div>';
+            return;
+        }
+        
+        let html = '';
+        for (const review of reviews) {
+            const date = new Date(review.date);
+            const formattedDate = date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+            
+            html += `
+                <div class="review-card">
+                    <div class="review-header">
+                        <span class="reviewer-name">${escapeHtml(review.reviewer_name)}</span>
+                        <span class="review-date">${formattedDate}</span>
+                    </div>
+                    <div class="stars">
+                        ${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}
+                    </div>
+                    <div class="review-description">${escapeHtml(review.description)}</div>
+                </div>
+            `;
+        }
+        
+        container.innerHTML = html;
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    document.querySelectorAll('.rating-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentRatingFilter = btn.dataset.rating;
+            filterAndSortReviews();
+        });
+    });
+    
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+        currentSort = e.target.value;
+        filterAndSortReviews();
+    });
+</script>
+
+</body>
+</html>

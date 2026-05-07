@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Users</title>
+</head>
+
+<body style="font-family:Arial; background:#111; color:white;">
+
+<h2>Start a Chat</h2>
+
+{% for u in users %}
+    <div style="padding:10px; margin:10px; background:#222; border-radius:8px;">
+        <b>{{ u.name }}</b> ({{ u.role }})
+        <a href="/chat/{{ u.user_id }}" style="color:lightblue; margin-left:10px;">
+            Open Chat
+        </a>
+    </div>
+{% endfor %}
+
+</body>
+</html>

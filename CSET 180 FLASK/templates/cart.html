@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart | Marketplace</title>
+    <link rel="stylesheet" href="/static/cart.css">
+</head>
+<body>
+
+<header>
+    <div class="logo">MarketPlace</div>
+
+    <div class="nav-wrapper">
+        {% if session.username %}
+            <div class="user-greeting">Sup, {{ session.username }}.</div>
+        {% endif %}
+        
+        <nav>
+            <a href="/">Home</a>
+            <a href="/products">Products</a>
+            
+            {% if session.username %}
+                {% if session.role == 'vendor' %}
+                    <a href="/vendor/dashboard">Dashboard</a>
+                    <a href="/add_product">Add Product</a>
+                    <a href="/received-orders">Orders</a>
+                {% elif session.role == 'admin' %}
+                    <a href="/admin/dashboard">Admin Panel</a>
+                {% else %}
+                    <a href="/dashboard">My Account</a>
+                {% endif %}
+                <a href="/cart">Cart</a>
+                <a href="/logout" class="logout-btn">Logout</a>
+            {% else %}
+                <a href="/signup">Register</a>
+                <a href="/login">Login</a>
+                <a href="/cart">Cart</a>
+                <a href="/dashboard">My Account</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<main>
+    <div class="cart-header">
+        <div class="cart-header-content">
+            <h1>Shopping Cart</h1>
+            <p>Review and manage your items before checkout</p>
+        </div>
+    </div>
+
+    <div class="loading-state" id="loading">Loading your cart...</div>
+
+    <div class="cart-container" id="cart-container" style="display:none;">
+        <div class="cart-items-section">
+            <div class="cart-actions-bar">
+                <div class="select-all-wrapper">
+                    <input type="checkbox" id="select-all" class="select-all-checkbox">
+                    <label for="select-all">Select all items</label>
+                </div>
+                <button id="remove-selected-btn" class="remove-selected-btn">Remove Selected</button>
+            </div>
+
+            <div class="cart-items-list" id="cart-items-list"></div>
+        </div>
+
+        <div class="cart-summary-section">
+            <div class="summary-card">
+                <h3>Order Summary</h3>
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <span id="subtotal">$0.00</span>
+                </div>
+                <div class="summary-row">
+                    <span>Shipping</span>
+                    <span id="shipping">$0.00</span>
+                </div>
+                <div class="summary-row">
+                    <span>Tax (10%)</span>
+                    <span id="tax">$0.00</span>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="summary-row total-row">
+                    <span>Total</span>
+                    <span id="total">$0.00</span>
+                </div>
+                <button id="checkout-btn" class="checkout-btn">Proceed to Checkout</button>
+                <button id="continue-shopping-btn" class="continue-shopping-btn">Continue Shopping</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="empty-cart" id="empty-cart" style="display:none;">
+        <div class="empty-cart-icon">🛒</div>
+        <h3>Your cart is empty</h3>
+        <p>Looks like you haven't added any items to your cart yet.</p>
+        <a href="/products" class="shop-now-btn">Browse Products</a>
+    </div>
+</main>
+
+<footer>
+    <div class="footer-content">
+        <p>&copy; 2025 MarketPlace. All rights reserved.</p>
+        <div class="footer-links">
+            <a href="/">Home</a>
+            <a href="/products">Products</a>
+            <a href="#">Contact</a>
+        </div>
+    </div>
+</footer>
+
+<script>
+let cartItems = [];
+let selectedItemIds = new Set();
+
+async function loadCartFromBackend() {
+    try {
+        const response = await fetch('/cart-data');
+        const data = await response.json();
+        
+        if (Array.isArray(data) && data.length > 0) {
+            cartItems = data.map(item => ({
+                cart_item_id: item.cart_item_id,
+                product_id: item.product_id,
+                name: item.title,
+                price: parseFloat(item.price),
+                quantity: item.quantity
+            }));
+        } else {
+            cartItems = [];
+        }
+        
+        renderCart();
+    } catch (error) {
+        console.error('Error loading cart:', error);
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('empty-cart').style.display = 'block';
+    }
+}
+
+async function updateCartQuantity(cartItemId, quantity) {
+    if (quantity < 1) {
+        return removeCartItem(cartItemId);
+    }
+    
+    try {
+        const response = await fetch('/api/cart/update', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                cart_item_id: cartItemId,
+                quantity: quantity
+            })
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+            loadCartFromBackend();
+        } else {
+            alert('Error updating quantity');
+        }
+    } catch (error) {
+        console.error('Error updating quantity:', error);
+        alert('Error updating quantity');
+    }
+}
+
+async function removeCartItem(cartItemId) {
+    try {
+        const response = await fetch(`/api/cart/remove/${cartItemId}`, {
+            method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+            cartItems = cartItems.filter(i => i.cart_item_id !== cartItemId);
+            selectedItemIds.delete(cartItemId);
+            renderCart();
+        } else {
+            alert('Error removing item');
+        }
+    } catch (error) {
+        console.error('Error removing item:', error);
+        alert('Error removing item');
+    }
+}
+
+async function removeSelectedItems() {
+    const selectedIds = Array.from(selectedItemIds);
+    if (selectedIds.length === 0) return;
+    
+    if (!confirm(`Remove ${selectedIds.length} item(s) from cart?`)) return;
+    
+    for (const id of selectedIds) {
+        await removeCartItem(id);
+    }
+    selectedItemIds.clear();
+}
+
+async function placeOrder() {
+    const selected = cartItems.filter(i => selectedItemIds.has(i.cart_item_id));
+    if (selected.length === 0) {
+        alert('Please select items to checkout');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/order/place', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(`✓ Order placed successfully! Order ID: ${data.order_id}`);
+            cartItems = [];
+            selectedItemIds.clear();
+            loadCartFromBackend();
+        } else {
+            alert('Error: ' + (data.error || 'Could not place order'));
+        }
+    } catch (error) {
+        console.error('Error placing order:', error);
+        alert('Error placing order');
+    }
+}
+
+function renderCart() {
+    const loading = document.getElementById('loading');
+    const container = document.getElementById('cart-container');
+    const empty = document.getElementById('empty-cart');
+    const list = document.getElementById('cart-items-list');
+
+    loading.style.display = 'none';
+
+    if (cartItems.length === 0) {
+        container.style.display = 'none';
+        empty.style.display = 'flex';
+        return;
+    }
+
+    container.style.display = 'flex';
+    empty.style.display = 'none';
+
+    list.innerHTML = '';
+
+    cartItems.forEach(item => {
+        const selected = selectedItemIds.has(item.cart_item_id);
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        if (selected) div.classList.add('selected');
+        div.innerHTML = `
+            <div class="cart-item-select">
+                <input type="checkbox" class="item-select-checkbox" ${selected ? 'checked' : ''} data-id="${item.cart_item_id}">
+            </div>
+            <div class="cart-item-image">📦</div>
+            <div class="cart-item-details">
+                <div class="cart-item-title">${escapeHtml(item.name)}</div>
+                <div class="cart-item-price">$${item.price.toFixed(2)}</div>
+            </div>
+            <div class="cart-item-quantity">
+                <div class="quantity-controls">
+                    <button onclick="updateCartQuantity(${item.cart_item_id}, ${item.quantity - 1})">-</button>
+                    <span class="quantity-value">${item.quantity}</span>
+                    <button onclick="updateCartQuantity(${item.cart_item_id}, ${item.quantity + 1})">+</button>
+                </div>
+            </div>
+            <div class="item-subtotal">$${(item.price * item.quantity).toFixed(2)}</div>
+            <div class="cart-item-remove">
+                <button class="remove-item-btn" onclick="removeCartItem(${item.cart_item_id})">✕</button>
+            </div>
+        `;
+        list.appendChild(div);
+    });
+
+    attachEvents();
+    updateTotals();
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function attachEvents() {
+    document.querySelectorAll('.item-select-checkbox').forEach(cb => {
+        cb.removeEventListener('change', handleCheckboxChange);
+        cb.addEventListener('change', handleCheckboxChange);
+        
+        const id = parseInt(cb.dataset.id);
+        if (id) {
+            cb.checked = selectedItemIds.has(id);
+            const cartItem = cb.closest('.cart-item');
+            if (cartItem) {
+                if (cb.checked) {
+                    cartItem.classList.add('selected');
+                } else {
+                    cartItem.classList.remove('selected');
+                }
+            }
+        }
+    });
+}
+
+function handleCheckboxChange(e) {
+    const cb = e.target;
+    const id = parseInt(cb.dataset.id);
+    const cartItem = cb.closest('.cart-item');
+    
+    if (cb.checked) {
+        selectedItemIds.add(id);
+        cartItem.classList.add('selected');
+    } else {
+        selectedItemIds.delete(id);
+        cartItem.classList.remove('selected');
+    }
+    updateTotals();
+}
+
+function updateTotals() {
+    const selected = cartItems.filter(i => selectedItemIds.has(i.cart_item_id));
+    const subtotal = selected.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    const shipping = subtotal >= 100 ? 0 : (subtotal > 0 ? 9.99 : 0);
+    const tax = subtotal * 0.10;
+    const total = subtotal + shipping + tax;
+
+    document.getElementById('subtotal').innerText = `$${subtotal.toFixed(2)}`;
+    document.getElementById('shipping').innerText = shipping === 0 ? 'Free' : `$${shipping.toFixed(2)}`;
+    document.getElementById('tax').innerText = `$${tax.toFixed(2)}`;
+    document.getElementById('total').innerText = `$${total.toFixed(2)}`;
+}
+
+document.getElementById('select-all')?.addEventListener('change', e => {
+    const isChecked = e.target.checked;
+    
+    if (isChecked) {
+        cartItems.forEach(i => selectedItemIds.add(i.cart_item_id));
+    } else {
+        selectedItemIds.clear();
+    }
+    
+    document.querySelectorAll('.item-select-checkbox').forEach(cb => {
+        cb.checked = isChecked;
+        const cartItem = cb.closest('.cart-item');
+        if (cartItem) {
+            if (isChecked) {
+                cartItem.classList.add('selected');
+            } else {
+                cartItem.classList.remove('selected');
+            }
+        }
+    });
+    
+    updateTotals();
+});
+
+document.getElementById('remove-selected-btn')?.addEventListener('click', removeSelectedItems);
+document.getElementById('checkout-btn')?.addEventListener('click', placeOrder);
+document.getElementById('continue-shopping-btn')?.addEventListener('click', () => {
+    window.location.href = '/products';
+});
+
+loadCartFromBackend();
+</script>
+
+</body>
+</html>

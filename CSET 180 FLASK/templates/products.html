@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products | Marketplace</title>
+    <link rel="stylesheet" href="/static/products.css">
+    <style>
+        .review-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+
+        .review-modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 400px;
+        }
+
+        .rating label {
+            font-size: 30px;
+            color: #ccc;
+            cursor: pointer;
+        }
+
+        .rating input:checked~label {
+            color: gold;
+        }
+
+        .review-textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .submit-review-btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .add-to-cart-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .filter-sort-bar {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: #18181b;
+            border-radius: 12px;
+        }
+        
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .filter-group label {
+            color: #a1a1aa;
+            font-size: 0.85rem;
+        }
+        
+        .filter-group select, .filter-group input {
+            background: #27272a;
+            border: 1px solid #3f3f46;
+            color: #e4e4e7;
+            padding: 0.5rem;
+            border-radius: 6px;
+        }
+        
+        .search-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .search-group button {
+            background: #8b5cf6;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .rating-filter-buttons {
+            display: flex;
+            gap: 0.3rem;
+        }
+        
+        .rating-star-btn {
+            background: #27272a;
+            border: 1px solid #3f3f46;
+            color: #fbbf24;
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.2s ease;
+        }
+        
+        .rating-star-btn:hover {
+            border-color: #8b5cf6;
+            background: #3f3f46;
+        }
+        
+        .rating-star-btn.active {
+            background: #8b5cf6;
+            border-color: #8b5cf6;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">MarketPlace</div>
+
+        <div class="nav-wrapper">
+            {% if session.username %}
+            <div class="user-greeting">Sup, {{ session.username }}.</div>
+            {% endif %}
+
+            <nav>
+                <a href="/">Home</a>
+                <a href="/products">Products</a>
+
+                {% if session.username %}
+                {% if session.role == 'vendor' %}
+                <a href="/vendor/dashboard">Dashboard</a>
+                <a href="/add_product">Add Product</a>
+                <a href="/received-orders">Orders</a>
+                {% elif session.role == 'admin' %}
+                <a href="/admin/dashboard">Admin Panel</a>
+                {% else %}
+                <a href="/dashboard">My Account</a>
+                {% endif %}
+                <a href="/cart" id="cartLink">Cart</a>
+                <a href="/logout" class="logout-btn">Logout</a>
+                {% else %}
+                <a href="/signup">Register</a>
+                <a href="/login">Login</a>
+                <a href="/cart">Cart</a>
+                <a href="/dashboard">My Account</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="products-header">
+            <div class="products-header-content">
+                <h1>Explore Products</h1>
+                <p>Discover amazing items from our vendors</p>
+            </div>
+        </div>
+
+        <div class="filter-sort-bar">
+            <div class="filter-group">
+                <label>Category</label>
+                <select id="categoryFilter">
+                    <option value="all">All Categories</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Shoes">Shoes</option>
+                    <option value="Accessories">Accessories</option>
+                    <option value="Gaming">Gaming</option>
+                    <option value="Home">Home</option>
+                    <option value="General">General</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Rating</label>
+                <div class="rating-filter-buttons" id="ratingFilter">
+                    <button class="rating-star-btn active" data-rating="all">All</button>
+                    <button class="rating-star-btn" data-rating="4">4★+</button>
+                    <button class="rating-star-btn" data-rating="3">3★+</button>
+                    <button class="rating-star-btn" data-rating="2">2★+</button>
+                    <button class="rating-star-btn" data-rating="1">1★+</button>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <label>Sort By</label>
+                <select id="sortFilter">
+                    <option value="default">Default</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                    <option value="rating_high">Rating: High to Low</option>
+                    <option value="rating_low">Rating: Low to High</option>
+                </select>
+            </div>
+
+            <div class="search-group">
+                <input type="text" id="searchInput" placeholder="Search products...">
+                <button id="searchBtn">Search</button>
+            </div>
+        </div>
+
+        <section class="products-section">
+            <div class="products-grid" id="productsGrid">
+
+                {% for product in products %}
+                <div class="product-card" 
+                    data-category="{{ product.category or 'General' }}"
+                    data-price="{{ product.price }}" 
+                    data-title="{{ product.title.lower() }}"
+                    data-description="{{ (product.description or '').lower() }}"
+                    data-product-id="{{ product.product_id }}"
+                    data-rating="{{ product.avg_rating or 0 }}">
+
+                    <div class="product-image">📦</div>
+
+                    <div class="product-info">
+                        <h3 class="product-title">{{ product.title }}</h3>
+
+                        <div class="product-meta">
+                            <span class="product-category">{{ product.category or 'General' }}</span>
+                            <span class="product-vendor">{{ product.vendor_name }}</span>
+                        </div>
+                        
+                        <div class="product-rating">
+                            {% set avg_rating = product.avg_rating or 0 %}
+                            {% for i in range(5) %}
+                                {% if i < avg_rating|round(0,'floor') %}
+                                    ★
+                                {% else %}
+                                    ☆
+                                {% endif %}
+                            {% endfor %}
+                            <span style="color:#a1a1aa; font-size:0.75rem;">({{ product.review_count or 0 }})</span>
+                        </div>
+
+                        <div class="product-price">
+                            {% if product.has_discount %}
+                            <span class="original-price" style="text-decoration: line-through; color: #999;">
+                                ${{ "%.2f"|format(product.old_price or product.price) }}
+                            </span>
+                            <span class="discounted-price"
+                                style="color: #dc2626; font-weight: bold; font-size: 1.2rem;">
+                                ${{ "%.2f"|format(product.new_price or product.current_price) }}
+                            </span>
+                            <span class="discount-badge"
+                                style="background: #dc2626; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; margin-left: 8px;">
+                                -{{ product.discount_percent }}% OFF
+                            </span>
+                            {% else %}
+                            <span class="normal-price" style="font-weight: bold; font-size: 1.2rem;">
+                                ${{ "%.2f"|format(product.price) }}
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <p class="product-description">
+                            {{ product.description or "No description available." }}
+                        </p>
+
+                        <button class="add-to-cart-btn" data-product-id="{{ product.product_id }}">
+                            Add to Cart
+                        </button>
+
+                        <button class="review-btn" onclick="openReviewModal('{{ product.product_id }}')"
+                            style="background: transparent; border: 1px solid #3f3f46; color: #a1a1aa; padding: 0.75rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; margin-top: 0.5rem; width: 100%;">
+                            Review Product
+                        </button>
+
+                        <button onclick="viewReviews({{ product.product_id }})"
+                            style="margin-top: 6px; width:100%; padding:8px; background:#111827; color:white; border:none; border-radius:6px; cursor: pointer;">
+                            View Reviews
+                        </button>
+
+                        {% if session.role == 'admin' or (session.role == 'vendor' and product.vendor_id == session.user_id) %}
+
+                        <button onclick="editProduct({{ product.product_id }})"
+                            style="margin-top:10px; width:100%; padding:8px; background:#2563eb; color:white; border:none; border-radius:6px;">
+                            Edit
+                        </button>
+
+                        <button onclick="deleteProduct({{ product.product_id }})"
+                            style="margin-top:6px; width:100%; padding:8px; background:#dc2626; color:white; border:none; border-radius:6px;">
+                            Delete
+                        </button>
+
+                        {% endif %}
+
+                    </div>
+                </div>
+                {% endfor %}
+
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2025 MarketPlace. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <div id="reviewModal" class="review-modal">
+        <div class="review-modal-content">
+            <h3>Write Your Review</h3>
+
+            <div class="rating">
+                <input type="radio" id="star5" name="rating" value="5"><label for="star5">★</label>
+                <input type="radio" id="star4" name="rating" value="4"><label for="star4">★</label>
+                <input type="radio" id="star3" name="rating" value="3"><label for="star3">★</label>
+                <input type="radio" id="star2" name="rating" value="2"><label for="star2">★</label>
+                <input type="radio" id="star1" name="rating" value="1"><label for="star1">★</label>
+            </div>
+
+            <textarea class="review-textarea" placeholder="Write your review here..."></textarea>
+
+            <button class="submit-review-btn" onclick="submitReview()">Submit Review</button>
+            <button class="submit-review-btn" onclick="closeReviewModal()"
+                style="background-color:#6c757d; margin-top:10px;">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentProductId = null;
+
+        function openReviewModal(id) {
+            currentProductId = id;
+            document.getElementById('reviewModal').style.display = 'flex';
+        }
+
+        function closeReviewModal() {
+            document.getElementById('reviewModal').style.display = 'none';
+        }
+
+        function deleteProduct(id) {
+            if (!confirm("Delete this product? This action cannot be undone!")) return;
+
+            fetch(`/api/product/delete/${id}`, {
+                method: "DELETE",
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+                .then(async response => {
+                    const text = await response.text();
+                    let data;
+                    try {
+                        data = JSON.parse(text);
+                    } catch (e) {
+                        console.error('Response text:', text);
+                        throw new Error('Server returned invalid response');
+                    }
+
+                    if (response.ok && data.success) {
+                        alert("Product deleted successfully!");
+                        location.reload();
+                    } else {
+                        alert("Error deleting product: " + (data.error || "Unknown error"));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert("Error deleting product. Check console for details.");
+                });
+        }
+
+        function editProduct(id) {
+            fetch(`/api/product/${id}`)
+                .then(r => {
+                    if (!r.ok) throw new Error('Product not found');
+                    return r.json();
+                })
+                .then(product => {
+                    const title = prompt("New title:", product.title);
+                    if (!title) return;
+
+                    const price = prompt("New price:", product.price);
+                    if (!price) return;
+
+                    const stock = prompt("New stock:", product.stock);
+                    if (stock === null) return;
+
+                    const description = prompt("New description:", product.description || "");
+
+                    const discountChoice = prompt(
+                        "Discount options:\n" +
+                        "1 - Add/Update discount\n" +
+                        "2 - Remove existing discount\n" +
+                        "3 - No change to discount\n" +
+                        "Enter 1, 2, or 3:"
+                    );
+
+                    let discountPercent = 0;
+                    let discountEndTime = null;
+                    let removeDiscount = false;
+
+                    if (discountChoice === "1") {
+                        discountPercent = prompt("Discount percentage (1-90):", "0");
+                        if (discountPercent && parseFloat(discountPercent) > 0) {
+                            const setEndDate = confirm("Set an end date for this discount?");
+                            if (setEndDate) {
+                                discountEndTime = prompt("End date (YYYY-MM-DD HH:MM:SS):");
+                            }
+                        } else {
+                            discountPercent = 0;
+                        }
+                    } else if (discountChoice === "2") {
+                        removeDiscount = true;
+                    }
+
+                    fetch("/api/product/update", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            product_id: id,
+                            title: title,
+                            price: parseFloat(price),
+                            stock: parseInt(stock),
+                            description: description,
+                            discount_percent: discountPercent ? parseFloat(discountPercent) : 0,
+                            discount_end_time: discountEndTime,
+                            remove_discount: removeDiscount
+                        })
+                    })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.success) location.reload();
+                            else alert(data.error || "Error updating product");
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert("Error updating product");
+                        });
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert("Could not fetch product data");
+                });
+        }
+
+        function viewReviews(productId) {
+            window.location.href = `/product/${productId}/reviews`;
+        }
+
+        function submitReview() {
+            const rating = document.querySelector('input[name="rating"]:checked');
+            const reviewText = document.querySelector('.review-textarea').value;
+
+            if (!rating) {
+                alert('Please select a rating');
+                return;
+            }
+
+            if (!reviewText.trim()) {
+                alert('Please write a review');
+                return;
+            }
+
+            fetch('/submit_review', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    product_id: currentProductId,
+                    rating: rating.value,
+                    review: reviewText
+                })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Review submitted successfully!');
+                        closeReviewModal();
+                        location.reload();
+                    } else {
+                        alert('Error submitting review');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error submitting review');
+                });
+        }
+
+        async function handleAddToCart(e) {
+            const btn = e.currentTarget;
+            const productId = btn.dataset.productId;
+
+            const originalText = btn.textContent;
+            btn.textContent = 'Adding...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/cart/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        product_id: parseInt(productId),
+                        quantity: 1
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('✓ Added to cart!');
+                    updateCartCount();
+                } else {
+                    alert('Error: ' + (data.error || 'Could not add to cart'));
+                }
+            } catch (error) {
+                console.error('Error adding to cart:', error);
+                alert('Error adding to cart. Please try again.');
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function updateCartCount() {
+            try {
+                const response = await fetch('/cart-data');
+                const items = await response.json();
+                const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+                const cartLink = document.getElementById('cartLink');
+                if (cartLink && cartCount > 0) {
+                    cartLink.textContent = `Cart (${cartCount})`;
+                } else if (cartLink) {
+                    cartLink.textContent = 'Cart';
+                }
+            } catch (error) {
+                console.error('Error updating cart count:', error);
+            }
+        }
+
+        function initAddToCartButtons() {
+            const buttons = document.querySelectorAll('.add-to-cart-btn');
+            console.log('Found buttons:', buttons.length);
+
+            buttons.forEach(btn => {
+                btn.removeEventListener('click', handleAddToCart);
+                btn.addEventListener('click', handleAddToCart);
+            });
+        }
+
+        let currentRatingFilter = 'all';
+
+        function filterAndSortProducts() {
+            const category = document.getElementById('categoryFilter').value;
+            const sortBy = document.getElementById('sortFilter').value;
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+            const grid = document.getElementById('productsGrid');
+            const products = Array.from(grid.querySelectorAll('.product-card'));
+
+            let filteredProducts = products.filter(product => {
+                let matches = true;
+
+                if (category !== 'all') {
+                    const productCategory = product.dataset.category;
+                    if (productCategory !== category) {
+                        matches = false;
+                    }
+                }
+
+                if (searchTerm && matches) {
+                    const title = product.dataset.title;
+                    const description = product.dataset.description;
+                    if (!title.includes(searchTerm) && !description.includes(searchTerm)) {
+                        matches = false;
+                    }
+                }
+                
+                if (matches && currentRatingFilter !== 'all') {
+                    const productRating = parseFloat(product.dataset.rating);
+                    const minRating = parseInt(currentRatingFilter);
+                    if (productRating < minRating) {
+                        matches = false;
+                    }
+                }
+
+                return matches;
+            });
+
+            if (sortBy === 'price_asc') {
+                filteredProducts.sort((a, b) => parseFloat(a.dataset.price) - parseFloat(b.dataset.price));
+            } else if (sortBy === 'price_desc') {
+                filteredProducts.sort((a, b) => parseFloat(b.dataset.price) - parseFloat(a.dataset.price));
+            } else if (sortBy === 'rating_high') {
+                filteredProducts.sort((a, b) => parseFloat(b.dataset.rating) - parseFloat(a.dataset.rating));
+            } else if (sortBy === 'rating_low') {
+                filteredProducts.sort((a, b) => parseFloat(a.dataset.rating) - parseFloat(b.dataset.rating));
+            }
+
+            // Clear and re-append in new order
+            filteredProducts.forEach(product => grid.appendChild(product));
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Page loaded, initializing...');
+            initAddToCartButtons();
+            updateCartCount();
+
+            const categoryFilter = document.getElementById('categoryFilter');
+            const sortFilter = document.getElementById('sortFilter');
+            const searchBtn = document.getElementById('searchBtn');
+            const searchInput = document.getElementById('searchInput');
+            
+            const ratingButtons = document.querySelectorAll('.rating-star-btn');
+            ratingButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    ratingButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentRatingFilter = btn.dataset.rating;
+                    filterAndSortProducts();
+                });
+            });
+
+            if (categoryFilter) categoryFilter.addEventListener('change', filterAndSortProducts);
+            if (sortFilter) sortFilter.addEventListener('change', filterAndSortProducts);
+            if (searchBtn) searchBtn.addEventListener('click', filterAndSortProducts);
+            if (searchInput) {
+                searchInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') filterAndSortProducts();
+                });
+            }
+        });
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Received Orders | Marketplace</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background: #0d0d0f;
+    color: #e4e4e7;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.5;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 5%;
+    margin: 0 2%;
+    border-bottom: 1px solid #2a2a30;
+    gap: 2rem;
+    flex-wrap: wrap;
+}
+
+.logo {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    transition: color 0.2s ease;
+    flex-shrink: 0;
+}
+
+.logo:hover {
+    color: #a78bfa;
+}
+
+.nav-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+nav {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+nav a {
+    color: #a1a1aa;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 1rem;
+    transition: all 0.2s ease;
+    padding-bottom: 0.25rem;
+    border-bottom: 2px solid transparent;
+}
+
+nav a:hover {
+    color: #c4b5fd;
+    border-bottom-color: #8b5cf6;
+}
+
+.user-greeting {
+    color: #c4b5fd;
+    font-weight: 500;
+    padding: 0.5rem 0.75rem;
+    background: rgba(139, 92, 246, 0.15);
+    border-radius: 8px;
+    white-space: nowrap;
+    font-size: 0.9rem;
+}
+
+.logout-btn {
+    color: #ef4444 !important;
+}
+
+.logout-btn:hover {
+    color: #f87171 !important;
+    border-bottom-color: #ef4444 !important;
+}
+
+.container {
+    max-width: 1000px;
+    margin: 2rem auto;
+    padding: 0 5%;
+}
+
+h1 {
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+    color: #ffffff;
+}
+
+.order-card {
+    background: #18181b;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    border-radius: 12px;
+    border: 1px solid #2e2e36;
+    transition: all 0.2s ease;
+}
+
+.order-card:hover {
+    border-color: #8b5cf6;
+    transform: translateX(4px);
+}
+
+.order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.order-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 0.5rem;
+}
+
+.order-meta {
+    font-size: 0.85rem;
+    color: #a1a1aa;
+    line-height: 1.6;
+}
+
+.status {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-pending {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fbbf24;
+}
+
+.status-confirmed {
+    background: rgba(34, 197, 94, 0.2);
+    color: #4ade80;
+}
+
+.status-handover {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+}
+
+.status-shipped {
+    background: rgba(139, 92, 246, 0.2);
+    color: #a78bfa;
+}
+
+.status-update {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #2e2e36;
+}
+
+.status-update label {
+    font-size: 0.85rem;
+    color: #a1a1aa;
+    margin-right: 1rem;
+}
+
+.status-select {
+    background: #27272a;
+    color: #ffffff;
+    border: 1px solid #3f3f46;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.status-select:hover {
+    border-color: #8b5cf6;
+}
+
+.update-btn {
+    background: #8b5cf6;
+    color: #ffffff;
+    border: none;
+    padding: 0.5rem 1.25rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin-left: 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.update-btn:hover {
+    background: #7c3aed;
+    transform: translateY(-1px);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    background: #18181b;
+    border: 1px solid #2e2e36;
+    border-radius: 16px;
+}
+
+.empty-state p {
+    color: #a1a1aa;
+    margin-bottom: 1rem;
+}
+
+.shop-link {
+    display: inline-block;
+    color: #c4b5fd;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.shop-link:hover {
+    color: #a78bfa;
+    text-decoration: underline;
+}
+
+footer {
+    margin-top: auto;
+    padding: 2rem 5%;
+    margin: 2rem 2% 0;
+    border-top: 1px solid #27272c;
+}
+
+.footer-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+}
+
+.footer-content p {
+    color: #71717a;
+}
+
+.footer-links {
+    display: flex;
+    gap: 2.5rem;
+}
+
+.footer-links a {
+    color: #a1a1aa;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+    color: #a78bfa;
+}
+
+@media (max-width: 768px) {
+    header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1.5rem;
+    }
+    
+    .logo {
+        text-align: center;
+    }
+    
+    .nav-wrapper {
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    nav {
+        justify-content: center;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .order-header {
+        flex-direction: column;
+    }
+    
+    .footer-content {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">MarketPlace</div>
+
+    <div class="nav-wrapper">
+        {% if session.username %}
+            <div class="user-greeting">Sup, {{ session.username }}.</div>
+        {% endif %}
+        
+        <nav>
+            <a href="/">Home</a>
+            <a href="/products">Products</a>
+            
+            {% if session.username %}
+                {% if session.role == 'vendor' %}
+                    <a href="/vendor/dashboard">Dashboard</a>
+                    <a href="/add_product">Add Product</a>
+                    <a href="/received-orders">Orders</a>
+                {% elif session.role == 'admin' %}
+                    <a href="/admin/dashboard">Admin Panel</a>
+                {% else %}
+                    <a href="/dashboard">My Account</a>
+                {% endif %}
+                <a href="/cart">Cart</a>
+                <a href="/logout" class="logout-btn">Logout</a>
+            {% else %}
+                <a href="/signup">Register</a>
+                <a href="/login">Login</a>
+                <a href="/cart">Cart</a>
+                <a href="/dashboard">My Account</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<div class="container">
+    <h1>📦 Received Orders</h1>
+
+    {% if orders %}
+        {% for order in orders %}
+            <div class="order-card" data-order-id="{{ order.order_id }}">
+                <div class="order-header">
+                    <div>
+                        <div class="order-title">{{ order.title }}</div>
+                        <div class="order-meta">
+                            Customer: {{ order.customer_name }}<br>
+                            Date: {{ order.order_date }}<br>
+                            Quantity: {{ order.quantity }}<br>
+                            Price: ${{ "%.2f"|format(order.price) }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="status status-{{ order.status }}">
+                            {{ order.status|upper }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="status-update">
+                    <label>Update Status:</label>
+                    <select class="status-select" data-order-id="{{ order.order_id }}">
+                        <option value="pending" {% if order.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="confirmed" {% if order.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                        <option value="handover" {% if order.status == 'handover' %}selected{% endif %}>Handover</option>
+                        <option value="shipped" {% if order.status == 'shipped' %}selected{% endif %}>Shipped</option>
+                    </select>
+                    <button class="update-btn" onclick="updateStatus('{{ order.order_id }}', this)">Update</button>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <p>No orders received yet.</p>
+            <a href="/products" class="shop-link">Browse Products →</a>
+        </div>
+    {% endif %}
+</div>
+
+<footer>
+    <div class="footer-content">
+        <p>MarketPlace</p>
+        <div class="footer-links">
+            <a href="/">Home</a>
+            <a href="/products">Products</a>
+            <a href="/login">Login</a>
+            <a href="/signup">Register</a>
+        </div>
+    </div>
+</footer>
+
+<script>
+function updateStatus(orderId, button) {
+    const select = button.previousElementSibling;
+    const newStatus = select.value;
+    
+    fetch('/api/order/status', {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            order_id: parseInt(orderId),
+            status: newStatus
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            const card = button.closest('.order-card');
+            const statusBadge = card.querySelector('.status');
+            statusBadge.className = `status status-${newStatus}`;
+            statusBadge.textContent = newStatus.toUpperCase();
+            
+            select.value = newStatus;
+            
+            const msg = document.createElement('div');
+            msg.style.cssText = 'position:fixed; bottom:20px; right:20px; background:#22c55e; color:white; padding:10px 20px; border-radius:8px; z-index:1000;';
+            msg.textContent = 'Status updated successfully!';
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 2000);
+        } else {
+            alert('Failed to update status: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to update status');
+    });
+}
+</script>
+
+</body>
+</html>
